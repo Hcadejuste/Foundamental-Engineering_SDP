@@ -1,0 +1,529 @@
+% SDP Project - Punctuation Practice
+% Matt Mitroi and Hans Cadejuste
+
+clc;
+clear;
+
+SCENE_WIDTH = 22;
+SCENE_HEIGHT = 11;
+BG_COLOR = [225,230,235];
+MARGIN = 1;
+BUTTON_BG = 169;
+
+% Set up scene
+gameScene = simpleGameEngine("punctuation_retro_pack.png",16,16,2,BG_COLOR);
+sceneMatrix = ones(SCENE_HEIGHT,SCENE_WIDTH);
+bgMatrix = ones(SCENE_HEIGHT,SCENE_WIDTH);
+
+% Every letter and its corresponding sprite number
+alphabet = ["a","b","c","d","e","f","g","h", ...
+    "i","j","k","l","m","n","o","p", ...
+    "q","r","s","t","u","v","w","x", ...
+    "y","z",",",".","?","!"," ", ...
+    ";",":","'","""","-","(",")","_"];
+
+alphabetSprites = [980,981,982,983,984,985, ...
+    986,987,988,989,990,991,992,1012, ...
+    1013,1014,1015,1016,1017,1018, ...
+    1019,1020,1021,1022,1023,1024, ...
+    958,959,822,820,1, ...
+    1025,1026,1027,1028,1029,1030,1031,1032];
+
+alphabetDict = dictionary(alphabet,alphabetSprites);
+% Add numbers from 0 to 9
+numberSprites = [ ]; % Sprite IDs for digits 0 through 9
+numbers = ["0","1","2","3","4","5","6","7","8","9"];
+
+
+% Add the numbers to the dictionary after assigning sprite IDs
+
+% Set up difficulty screen
+gameState = "selectingDifficulty";
+
+difficulties = ["easy","medium","difficult"];
+% Default difficulty
+selectedDifficulty = "easy";
+
+sceneMatrix = dispSentence(alphabetDict,sceneMatrix,'punctuation practice',MARGIN);
+sceneMatrix = dispSentence(alphabetDict,sceneMatrix,'select a difficulty',MARGIN,[3+MARGIN,1+MARGIN]);
+
+for i = 1:length(difficulties)
+    difficulty = difficulties(i);
+    wordStart = [4 + i*2,2];
+    sceneMatrix = dispSentence(alphabetDict,sceneMatrix,difficulty,MARGIN,wordStart);
+    bgMatrix(wordStart(1),wordStart(2):wordStart(2)+strlength(difficulty)-1) = BUTTON_BG;
+end
+
+drawScene(gameScene, bgMatrix, sceneMatrix);
+
+% Difficulty select
+while gameState == "selectingDifficulty"
+    [clickRow,clickCol,mouseButton] = getMouseInput(gameScene);
+
+    if mouseButton == 1
+        for i = 1:length(difficulties)
+            difficulty = difficulties(i);
+            buttonStart = [4 + i*2, 1 + MARGIN];
+            buttonEnd = [4 + i*2, MARGIN + strlength(difficulty)];
+
+
+            if clickRow == buttonStart(1) && ...
+                    clickCol >= buttonStart(2) && ...
+                    clickCol <= buttonEnd(2)
+
+                % Save the difficulty selected by the player
+                selectedDifficulty = difficulty;
+
+                % Start the game
+                gameState = "inProgress";
+                break;
+            end
+
+        end
+    end
+end
+
+
+% Game statistics
+% Game statistics
+score = 0;
+questionsPlayed = 0;
+totalCorrectAnswers = 0;
+totalPossibleAnswers = 0;
+
+gameState = "inProgress";
+
+
+% Punctuation choices
+punctuation = [".",",","?","!",";",":", ...
+               """","'","-","(",")"];
+
+punctuationNames = ["period","comma","question", ...
+    "exclaim","semi","colon","quote","apost", ...
+    "hyphen","open","close"];
+
+% Increase the scene dimensions for longer sentences
+SCENE_WIDTH = 38;
+SCENE_HEIGHT = 16;
+
+while gameState == "inProgress"
+
+    % Generate a question
+    [sentence,correctAnswers,explanations] = ...
+        generateSentence(selectedDifficulty);
+
+    % Set up matrices
+    sceneMatrix = ones(SCENE_HEIGHT,SCENE_WIDTH);
+    bgMatrix = ones(SCENE_HEIGHT,SCENE_WIDTH);
+
+    % Display question and record punctuation blanks
+    [sceneMatrix,blankPositions] = dispSentence( ...
+        alphabetDict,sceneMatrix,sentence,MARGIN,[2,2]);
+
+    numberOfBlanks = size(blankPositions,1);
+    playerAnswers = strings(1,numberOfBlanks);
+
+    % Highlight the punctuation blanks
+    for i = 1:numberOfBlanks
+        r = blankPositions(i,1);
+        c = blankPositions(i,2);
+        bgMatrix(r,c) = BUTTON_BG;
+    end
+
+    % Draw Submit button
+    submit = 'submit';
+    submitStart = [SCENE_HEIGHT-2,2];
+
+    sceneMatrix = dispSentence(alphabetDict, ...
+        sceneMatrix,submit,MARGIN,submitStart);
+
+    bgMatrix(submitStart(1), ...
+        submitStart(2):submitStart(2)+length(submit)-1) ...
+        = BUTTON_BG;
+
+
+    drawScene(gameScene,bgMatrix,sceneMatrix);
+
+    % Remove any text from the previous screen
+    delete(findall(gameScene.my_figure,'Tag','GameText'));
+
+    % Display numerical score
+    ax = ancestor(gameScene.my_image,'axes');
+    hold(ax,'on');
+
+    text(ax,35,370,['Score: ' num2str(score)], ...
+        'FontSize',14, ...
+        'FontWeight','bold', ...
+        'Color','black', ...
+        'Tag','GameText');
+
+    hold(ax,'off');
+
+    questionFinished = false;
+
+
+    while ~questionFinished
+
+        [clickRow,clickCol,mouseButton] = ...
+            getMouseInput(gameScene);
+
+        if mouseButton ~= 1
+            continue;
+        end
+
+        % Check whether Submit was clicked
+        onSubmit = clickRow == submitStart(1) && ...
+            clickCol >= submitStart(2) && ...
+            clickCol < submitStart(2)+length(submit);
+
+        if onSubmit
+
+            % Check all blanks have answers
+            if any(playerAnswers == "")
+                % Display warning directly in the game
+                delete(findall(gameScene.my_figure,'Tag','GameText'));
+
+                ax = ancestor(gameScene.my_image,'axes');
+                hold(ax,'on');
+
+                text(ax,35,335,'Complete every blank first!', ...
+                    'FontSize',14, ...
+                    'FontWeight','bold', ...
+                    'Color','red', ...
+                    'Tag','GameText');
+
+                hold(ax,'off');
+                continue;
+            end
+
+            questionsPlayed = questionsPlayed+1;
+
+            % Calculate points earned for this question
+            [pointsEarned,correctCount] = calculateScore( ...
+                playerAnswers,correctAnswers);
+
+            % Update cumulative score
+            score = score + pointsEarned;
+
+            totalCorrectAnswers = totalCorrectAnswers + correctCount;
+            totalPossibleAnswers = totalPossibleAnswers + numberOfBlanks;
+
+
+            % Compare every answer
+            correct = true;
+
+            for i = 1:numberOfBlanks
+                if playerAnswers(i) ~= string(correctAnswers{i})
+                    correct = false;
+                end
+            end
+
+
+            if correct
+
+
+
+                fprintf('\nCongratulations!\n');
+                fprintf('You answered every blank correctly.\n');
+
+            else
+
+                fprintf('\nYour answer is incorrect.\n');
+                fprintf('Here are the corrections:\n\n');
+
+                for i = 1:numberOfBlanks
+
+                    expected = string(correctAnswers{i});
+                    actual = playerAnswers(i);
+
+                    if actual == expected
+
+                        fprintf('Blank %d: Correct (%s)\n', ...
+                            i,actual);
+
+                    else
+
+                        fprintf('Blank %d: Incorrect\n',i);
+                        fprintf('Your answer: %s\n',actual);
+                        fprintf('Correct answer: %s\n',expected);
+                        fprintf('Explanation: %s\n\n', ...
+                            explanations{i});
+
+                    end
+                end
+
+            end
+
+
+            % Show feedback in the game
+            feedbackMatrix = ones(SCENE_HEIGHT,SCENE_WIDTH);
+            feedbackBG = ones(SCENE_HEIGHT,SCENE_WIDTH);
+
+            if correct
+                feedbackText = 'congratulations';
+            else
+                feedbackText = 'review your answers';
+            end
+
+            feedbackMatrix = dispSentence( ...
+                alphabetDict,feedbackMatrix,feedbackText, ...
+                MARGIN,[2,2]);
+
+            % Show explanations, one per blank
+            % Each explanation has its own screen
+            drawScene(gameScene,feedbackBG,feedbackMatrix);
+
+            % Remove old text from previous screen
+            delete(findall(gameScene.my_figure,'Tag','GameText'));
+
+            ax = ancestor(gameScene.my_image,'axes');
+            hold(ax,'on');
+
+            % Display points earned
+            text(ax,35,150, ...
+                ['Points earned: ' num2str(pointsEarned)], ...
+                'FontSize',15, ...
+                'FontWeight','bold', ...
+                'Color','black', ...
+                'Tag','GameText');
+
+            % Display total score
+            text(ax,35,210, ...
+                ['Total score: ' num2str(score)], ...
+                'FontSize',15, ...
+                'FontWeight','bold', ...
+                'Color','black', ...
+                'Tag','GameText');
+
+            hold(ax,'off');
+
+
+            for i = 1:numberOfBlanks
+
+                explanationMatrix = ones( ...
+                    SCENE_HEIGHT,SCENE_WIDTH);
+
+               answerText = ['correct mark ',correctAnswers{i}];
+
+                explanationMatrix = dispSentence( ...
+                    alphabetDict,explanationMatrix, ...
+                    answerText,MARGIN,[2,2]);
+
+                explanationMatrix = dispSentence( ...
+                    alphabetDict,explanationMatrix, ...
+                    explanations{i},MARGIN,[4,2]);
+
+                explanationMatrix = dispSentence( ...
+                    alphabetDict,explanationMatrix, ...
+                    'click to continue',MARGIN,[14,2]);
+
+
+                drawScene(gameScene, ...
+                    ones(SCENE_HEIGHT,SCENE_WIDTH), ...
+                    explanationMatrix);
+
+                % Remove text from the previous screen
+                delete(findall(gameScene.my_figure,'Tag','GameText'));
+
+                ax = ancestor(gameScene.my_image,'axes');
+                hold(ax,'on');
+
+                % Determine whether the player's answer was correct
+                if playerAnswers(i) == string(correctAnswers{i})
+                    resultMessage = 'Correct!';
+                    resultColor = [0 0.5 0];
+                else
+                    resultMessage = 'Incorrect!';
+                    resultColor = [0.8 0 0];
+                end
+
+                % Display feedback
+                text(ax,35,320,resultMessage, ...
+                    'FontSize',15, ...
+                    'FontWeight','bold', ...
+                    'Color',resultColor, ...
+                    'Tag','GameText');
+
+                % Display selected and correct punctuation
+                text(ax,35,355, ...
+                    ['Your answer: ' char(playerAnswers(i))], ...
+                    'FontSize',13, ...
+                    'Color','black', ...
+                    'Tag','GameText');
+
+                text(ax,35,390, ...
+                    ['Correct answer: ' char(correctAnswers{i})], ...
+                    'FontSize',13, ...
+                    'Color','black', ...
+                    'Tag','GameText');
+
+                hold(ax,'off');
+
+                getMouseInput(gameScene);
+
+            end
+
+            questionFinished = true;
+
+        else
+
+            % Determine whether player clicked a blank
+            selectedBlank = 0;
+
+            for i = 1:numberOfBlanks
+                if clickRow == blankPositions(i,1) && ...
+                   clickCol == blankPositions(i,2)
+                    selectedBlank = i;
+                    break;
+                end
+            end
+
+            if selectedBlank == 0
+                continue;
+            end
+
+            % Display punctuation menu
+            menuMatrix = ones(SCENE_HEIGHT,SCENE_WIDTH);
+            menuBG = ones(SCENE_HEIGHT,SCENE_WIDTH);
+
+            menuMatrix = dispSentence(alphabetDict, ...
+                menuMatrix,'choose punctuation',MARGIN,[2,2]);
+
+            optionPositions = zeros(length(punctuation),2);
+
+            for i = 1:length(punctuation)
+
+              
+                % Three options per row, with enough horizontal space
+                optionRow = 5+floor((i-1)/3)*2;
+                optionCol = 2+mod(i-1,3)*12;
+
+
+                optionPositions(i,:) = [optionRow,optionCol];
+
+
+                % Display punctuation name and its symbol
+                optionName = char(punctuationNames(i));
+                optionSymbol = char(punctuation(i));
+
+                % Example: comma (,)
+                optionText = [optionName ' (' optionSymbol ')'];
+
+                menuMatrix = dispSentence(alphabetDict, ...
+                    menuMatrix,optionText,MARGIN, ...
+                    [optionRow,optionCol]);
+
+
+                menuBG(optionRow, ...
+                    optionCol:optionCol+length(optionText)-1) ...
+                    = BUTTON_BG;
+            end
+
+            drawScene(gameScene,menuBG,menuMatrix);
+
+            % Wait for player to select a punctuation mark
+            optionSelected = false;
+
+            while ~optionSelected
+
+                [menuRow,menuCol,menuButton] = ...
+                    getMouseInput(gameScene);
+
+                if menuButton ~= 1
+                    continue;
+                end
+
+                for i = 1:length(punctuation)
+
+                    optionName = char(punctuationNames(i));
+                    optionSymbol = char(punctuation(i));
+                    optionText = [optionName ' (' optionSymbol ')'];
+
+                    startRow = optionPositions(i,1);
+                    startCol = optionPositions(i,2);
+
+                    if menuRow == startRow && ...
+                       menuCol >= startCol && ...
+                       menuCol < startCol+length(optionText)
+
+                        selectedMark = punctuation(i);
+
+                        playerAnswers(selectedBlank) = selectedMark;
+
+                        % Update the punctuation tile
+                        r = blankPositions(selectedBlank,1);
+                        c = blankPositions(selectedBlank,2);
+
+                        sceneMatrix(r,c) = ...
+                            alphabetDict(selectedMark);
+
+                        optionSelected = true;
+                        break;
+                    end
+                end
+            end
+
+            % Return to question screen
+            drawScene(gameScene,bgMatrix,sceneMatrix);
+
+        end
+    end
+
+    
+    % Next question / quit screen
+    endMatrix = ones(SCENE_HEIGHT,SCENE_WIDTH);
+    endBG = ones(SCENE_HEIGHT,SCENE_WIDTH);
+
+   
+
+    endMatrix = dispSentence(alphabetDict, ...
+        endMatrix,'question complete',MARGIN,[2,2]);
+
+    endMatrix = dispSentence(alphabetDict, ...
+        endMatrix,'next question',MARGIN,[6,2]);
+
+    endMatrix = dispSentence(alphabetDict, ...
+        endMatrix,'quit game',MARGIN,[9,2]);
+
+    endBG(6,2:14) = BUTTON_BG;
+    endBG(9,2:10) = BUTTON_BG;
+
+    drawScene(gameScene,endBG,endMatrix);
+
+    delete(findall(gameScene.my_figure,'Tag','GameText'));
+
+    ax = ancestor(gameScene.my_image,'axes');
+    hold(ax,'on');
+
+    text(ax,35,115,['Score: ' num2str(score)], ...
+        'FontSize',16, ...
+        'FontWeight','bold', ...
+        'Color','black', ...
+        'Tag','GameText');
+
+    hold(ax,'off');
+
+
+    waiting = true;
+
+    while waiting
+
+        [r,c,button] = getMouseInput(gameScene);
+
+        if button == 1
+
+            if r == 6 && c >= 2 && c <= 14
+                waiting = false;
+
+            elseif r == 9 && c >= 2 && c <= 10
+                gameState = "finished";
+                waiting = false;
+            end
+        end
+    end
+
+end
+
+% Final score
+fprintf('\nGame finished!\n');
+fprintf('Final score: %d/%d\n',score,questionsPlayed);
