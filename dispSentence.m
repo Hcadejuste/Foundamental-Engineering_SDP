@@ -27,54 +27,67 @@
         spriteMatrix = inputMatrix;
         blankPositions = zeros(0,2);
 
-        currentLine = startingPoint(1);
-        cursorCoordinate = startingPoint;
-
         maxColumn = size(inputMatrix,2)-margin;
         maxRow = size(inputMatrix,1)-margin;
         leftColumn = 1+margin;
 
         sentence = lower(char(sentence));
 
-        % Map the sentence into the sprite matrix
+        % Split the sentence into individual words
+        words = strings(0);
+        currentWord = '';
         for i = 1:length(sentence)
-
             letter = sentence(i);
+            currentWord(end + 1) = letter;
 
-            % Start a new line when necessary
-            if cursorCoordinate(2) > maxColumn
-                currentLine = currentLine+1;
-                cursorCoordinate = [currentLine,leftColumn];
+            % If the current letter isn't a letter, or we're at end of the
+            % sentence, add it to the word list and reset current word
+            if ~isletter(letter) || i == length(sentence)
+                words(end + 1) = string(currentWord);
+                currentWord = '';
+            end
+        end
 
-                % Skip a space at the beginning of a line
-                if letter == ' '
-                    continue;
+        % Write the words into the matrix; keep margin distance from border
+        currentLine = startingPoint(1);
+        cursorCoordinate = startingPoint;
+        lineLength = width(inputMatrix) - (margin * 2);
+
+        for i = 1:length(words)
+            currentWord = char(words(i));
+            wordLength = length(currentWord);
+            remainingLineSpace = (width(inputMatrix) - margin) - (cursorCoordinate(2) - 1);
+
+            % Move text cursor down a line if there is no space and word can fit on one line
+            if wordLength <= lineLength && wordLength > remainingLineSpace
+                currentLine = currentLine + 1;
+                cursorCoordinate = [currentLine, leftColumn];
+            end
+
+            % Write word into the matrix
+            for j = 1:wordLength
+                letter = string(currentWord(j));
+                spriteMatrix(cursorCoordinate(1),cursorCoordinate(2)) = alphabetDict(letter);
+
+                % Record punctuation blank coordinates
+                if letter == '_'
+                    blankPositions(end + 1,:) = cursorCoordinate;
+                end
+
+                % Update cursorCoordinate
+                if cursorCoordinate(2) + 1 <= maxColumn
+                    % Space available still on line
+                    cursorCoordinate = [currentLine, cursorCoordinate(2) + 1];
+                else
+                    % At edge of line, move down a line
+                    currentLine = currentLine + 1;
+                    cursorCoordinate = [currentLine, 1 + margin];
                 end
             end
 
-            % Prevent writing outside the matrix
+            % Safeguard against going out of bounds of matrix
             if currentLine > maxRow
-                error('Sentence is too long for the matrix.');
+                error("Sentence is too long to fit into the matrix.")
             end
-
-            % Find the sprite for the current character
-            key = string(letter);
-
-            if ~isKey(alphabetDict,key)
-                error('No sprite exists for: %s',letter);
-            end
-
-            spriteMatrix(cursorCoordinate(1), ...
-                cursorCoordinate(2)) = alphabetDict(key);
-
-            % Record punctuation blank coordinates
-            if letter == '_'
-                blankPositions(end+1,:) = cursorCoordinate;
-            end
-
-            % Move cursor to next column
-            cursorCoordinate(2) = cursorCoordinate(2)+1;
-
         end
-
     end
