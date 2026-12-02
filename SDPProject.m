@@ -47,6 +47,7 @@ selectedDifficulty = "easy";
 sceneMatrix = dispSentence(alphabetDict,sceneMatrix,'punctuation practice',MARGIN);
 sceneMatrix = dispSentence(alphabetDict,sceneMatrix,'select a difficulty',MARGIN,[3+MARGIN,1+MARGIN]);
 
+% Create difficulty buttons
 for i = 1:length(difficulties)
     difficulty = difficulties(i);
     wordStart = [4 + i*2,2];
@@ -78,7 +79,6 @@ while gameState == "selectingDifficulty"
                 gameState = "inProgress";
                 break;
             end
-
         end
     end
 end
@@ -140,7 +140,6 @@ while gameState == "inProgress"
     bgMatrix(submitStart(1), ...
         submitStart(2):submitStart(2)+length(submit)-1) ...
         = BUTTON_BG;
-
 
     drawScene(gameScene,bgMatrix,sceneMatrix);
 
@@ -220,40 +219,28 @@ while gameState == "inProgress"
 
 
             if correct
-
-
-
                 fprintf('\nCongratulations!\n');
                 fprintf('You answered every blank correctly.\n');
-
             else
-
                 fprintf('\nYour answer is incorrect.\n');
                 fprintf('Here are the corrections:\n\n');
 
                 for i = 1:numberOfBlanks
-
                     expected = string(correctAnswers{i});
                     actual = playerAnswers(i);
 
                     if actual == expected
-
                         fprintf('Blank %d: Correct (%s)\n', ...
                             i,actual);
-
                     else
-
                         fprintf('Blank %d: Incorrect\n',i);
                         fprintf('Your answer: %s\n',actual);
                         fprintf('Correct answer: %s\n',expected);
                         fprintf('Explanation: %s\n\n', ...
                             explanations{i});
-
                     end
                 end
-
             end
-
 
             % Show feedback in the game
             feedbackMatrix = ones(SCENE_HEIGHT,SCENE_WIDTH);
@@ -297,9 +284,7 @@ while gameState == "inProgress"
 
             hold(ax,'off');
 
-
             for i = 1:numberOfBlanks
-
                 explanationMatrix = ones( ...
                     SCENE_HEIGHT,SCENE_WIDTH);
 
@@ -316,7 +301,6 @@ while gameState == "inProgress"
                 explanationMatrix = dispSentence( ...
                     alphabetDict,explanationMatrix, ...
                     'click to continue',MARGIN,[14,2]);
-
 
                 drawScene(gameScene, ...
                     ones(SCENE_HEIGHT,SCENE_WIDTH), ...
@@ -360,13 +344,10 @@ while gameState == "inProgress"
                 hold(ax,'off');
 
                 getMouseInput(gameScene);
-
             end
 
             questionFinished = true;
-
         else
-
             % Determine whether player clicked a blank
             selectedBlank = 0;
 
@@ -392,15 +373,12 @@ while gameState == "inProgress"
             optionPositions = zeros(length(punctuation),2);
 
             for i = 1:length(punctuation)
-
               
                 % Three options per row, with enough horizontal space
                 optionRow = 5+floor((i-1)/3)*2;
                 optionCol = 2+mod(i-1,3)*12;
 
-
                 optionPositions(i,:) = [optionRow,optionCol];
-
 
                 % Display punctuation name and its symbol
                 optionName = char(punctuationNames(i));
@@ -413,7 +391,6 @@ while gameState == "inProgress"
                     menuMatrix,optionText,MARGIN, ...
                     [optionRow,optionCol]);
 
-
                 menuBG(optionRow, ...
                     optionCol:optionCol+length(optionText)-1) ...
                     = BUTTON_BG;
@@ -425,7 +402,6 @@ while gameState == "inProgress"
             optionSelected = false;
 
             while ~optionSelected
-
                 [menuRow,menuCol,menuButton] = ...
                     getMouseInput(gameScene);
 
@@ -465,7 +441,6 @@ while gameState == "inProgress"
 
             % Return to question screen
             drawScene(gameScene,bgMatrix,sceneMatrix);
-
         end
     end
 
@@ -473,8 +448,6 @@ while gameState == "inProgress"
     % Next question / quit screen
     endMatrix = ones(SCENE_HEIGHT,SCENE_WIDTH);
     endBG = ones(SCENE_HEIGHT,SCENE_WIDTH);
-
-   
 
     endMatrix = dispSentence(alphabetDict, ...
         endMatrix,'question complete',MARGIN,[2,2]);
@@ -503,7 +476,6 @@ while gameState == "inProgress"
 
     hold(ax,'off');
 
-
     waiting = true;
 
     while waiting
@@ -526,4 +498,4 @@ end
 
 % Final score
 fprintf('\nGame finished!\n');
-fprintf('Final score: %d/%d\n',score,questionsPlayed);
+fprintf('Final score: %d\n',score);
