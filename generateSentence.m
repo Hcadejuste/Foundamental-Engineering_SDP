@@ -1,4 +1,5 @@
 % Author: Hans and Matthew. 
+ %Course: ENGR 1181
 
 function [sentence,answers,explanations] = generateSentence(difficulty)
 
