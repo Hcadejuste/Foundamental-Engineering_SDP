@@ -33,18 +33,11 @@ alphabetSprites = [980,981,982,983,984,985, ...
     1025,1026,1027,1028,1029,1030,1031,1032];
 
 alphabetDict = dictionary(alphabet,alphabetSprites);
-% Add numbers from 0 to 9
-numberSprites = [ ]; % Sprite IDs for digits 0 through 9
-numbers = ["0","1","2","3","4","5","6","7","8","9"];
-
-
-% Add the numbers to the dictionary after assigning sprite IDs
 
 % Set up difficulty screen
 gameState = "selectingDifficulty";
 
 difficulties = ["easy","medium","difficult"];
-% Default difficulty
 selectedDifficulty = "easy";
 
 sceneMatrix = dispSentence(alphabetDict,sceneMatrix,'punctuation practice',MARGIN);
@@ -70,7 +63,6 @@ while gameState == "selectingDifficulty"
             buttonStart = [4 + i*2, 1 + MARGIN];
             buttonEnd = [4 + i*2, MARGIN + strlength(difficulty)];
 
-
             if clickRow == buttonStart(1) && ...
                     clickCol >= buttonStart(2) && ...
                     clickCol <= buttonEnd(2)
@@ -86,8 +78,6 @@ while gameState == "selectingDifficulty"
     end
 end
 
-
-% Game statistics
 % Game statistics
 score = 0;
 questionsPlayed = 0;
@@ -95,7 +85,6 @@ totalCorrectAnswers = 0;
 totalPossibleAnswers = 0;
 
 gameState = "inProgress";
-
 
 % Punctuation choices
 punctuation = [".",",","?","!",";",":", ...
@@ -156,13 +145,12 @@ while gameState == "inProgress"
     text(ax,35,370,['Score: ' num2str(score)], ...
         'FontSize',14, ...
         'FontWeight','bold', ...
-        'Color','black', ...
+        'Color','white', ...
         'Tag','GameText');
 
     hold(ax,'off');
 
     questionFinished = false;
-
 
     while ~questionFinished
 
@@ -191,14 +179,14 @@ while gameState == "inProgress"
                 text(ax,35,335,'Complete every blank first!', ...
                     'FontSize',14, ...
                     'FontWeight','bold', ...
-                    'Color','red', ...
+                    'Color',[1 0.3 0.3], ...
                     'Tag','GameText');
 
                 hold(ax,'off');
                 continue;
             end
 
-            questionsPlayed = questionsPlayed+1;
+            questionsPlayed = questionsPlayed + 1;
 
             % Calculate points earned for this question
             [pointsEarned,correctCount] = calculateScore( ...
@@ -210,7 +198,6 @@ while gameState == "inProgress"
             totalCorrectAnswers = totalCorrectAnswers + correctCount;
             totalPossibleAnswers = totalPossibleAnswers + numberOfBlanks;
 
-
             % Compare every answer
             correct = true;
 
@@ -219,7 +206,6 @@ while gameState == "inProgress"
                     correct = false;
                 end
             end
-
 
             if correct
                 fprintf('\nCongratulations!\n');
@@ -259,8 +245,6 @@ while gameState == "inProgress"
                 alphabetDict,feedbackMatrix,feedbackText, ...
                 MARGIN,[2,2]);
 
-            % Show explanations, one per blank
-            % Each explanation has its own screen
             drawScene(gameScene,feedbackBG,feedbackMatrix);
 
             % Remove old text from previous screen
@@ -287,28 +271,32 @@ while gameState == "inProgress"
 
             hold(ax,'off');
 
-
+            % Show explanations, one per blank
             for i = 1:numberOfBlanks
 
                 explanationMatrix = ones( ...
                     SCENE_HEIGHT,SCENE_WIDTH);
 
-               answerText = ['correct mark ',correctAnswers{i}];
+                answerText = ['correct mark ',correctAnswers{i}];
 
-               explanationMatrix = dispSentence( ...
-                   alphabetDict,explanationMatrix, ...
-                   'click to continue',MARGIN,[14,2]);
+                explanationMatrix = dispSentence( ...
+                    alphabetDict,explanationMatrix, ...
+                    answerText,MARGIN,[2,2]);
 
-               % Highlight the "click to continue" button
-               explanationBG = ones(SCENE_HEIGHT,SCENE_WIDTH);
+                explanationMatrix = dispSentence( ...
+                    alphabetDict,explanationMatrix, ...
                     explanations{i},MARGIN,[4,2]);
 
                 explanationMatrix = dispSentence( ...
                     alphabetDict,explanationMatrix, ...
                     'click to continue',MARGIN,[14,2]);
 
+                % Highlight the "click to continue" button
+                explanationBG = ones(SCENE_HEIGHT,SCENE_WIDTH);
+                explanationBG(14,2:18) = BUTTON_BG;
+
                 drawScene(gameScene, ...
-                    ones(SCENE_HEIGHT,SCENE_WIDTH), ...
+                    explanationBG, ...
                     explanationMatrix);
 
                 % Remove text from the previous screen
@@ -320,31 +308,31 @@ while gameState == "inProgress"
                 % Determine whether the player's answer was correct
                 if playerAnswers(i) == string(correctAnswers{i})
                     resultMessage = 'Correct!';
-                    resultColor = [0 0.5 0];
+                    resultColor = [0.2 0.9 0.3];
                 else
                     resultMessage = 'Incorrect!';
-                    resultColor = [0.8 0 0];
+                    resultColor = [1 0.3 0.3];
                 end
 
-               % Display feedback
-               text(ax,35,280,resultMessage, ...
-                   'FontSize',16, ...
-                   'FontWeight','bold', ...
-                   'Color',resultColor, ...
-                   'Tag','GameText');
+                % Display feedback
+                text(ax,35,280,resultMessage, ...
+                    'FontSize',16, ...
+                    'FontWeight','bold', ...
+                    'Color',resultColor, ...
+                    'Tag','GameText');
 
-               % Display selected and correct punctuation in readable light text
-               text(ax,35,320, ...
-                   ['Your answer: ' char(playerAnswers(i))], ...
-                   'FontSize',14, ...
-                   'Color',[0.85 0.90 1], ...
-                   'Tag','GameText');
+                % Display selected and correct punctuation in readable light text
+                text(ax,35,320, ...
+                    ['Your answer: ' char(playerAnswers(i))], ...
+                    'FontSize',14, ...
+                    'Color',[0.85 0.90 1], ...
+                    'Tag','GameText');
 
-               text(ax,35,355, ...
-                   ['Correct answer: ' char(correctAnswers{i})], ...
-                   'FontSize',14, ...
-                   'Color','white', ...
-                   'Tag','GameText');
+                text(ax,35,355, ...
+                    ['Correct answer: ' char(correctAnswers{i})], ...
+                    'FontSize',14, ...
+                    'Color','white', ...
+                    'Tag','GameText');
 
                 hold(ax,'off');
 
@@ -382,14 +370,11 @@ while gameState == "inProgress"
 
             for i = 1:length(punctuation)
 
-              
                 % Three options per row, with enough horizontal space
                 optionRow = 5+floor((i-1)/3)*2;
                 optionCol = 2+mod(i-1,3)*12;
 
-
                 optionPositions(i,:) = [optionRow,optionCol];
-
 
                 % Display punctuation name and its symbol
                 optionName = char(punctuationNames(i));
@@ -401,7 +386,6 @@ while gameState == "inProgress"
                 menuMatrix = dispSentence(alphabetDict, ...
                     menuMatrix,optionText,MARGIN, ...
                     [optionRow,optionCol]);
-
 
                 menuBG(optionRow, ...
                     optionCol:optionCol+length(optionText)-1) ...
@@ -452,18 +436,27 @@ while gameState == "inProgress"
                 end
             end
 
-            % Return to question screen
+            % Return to question screen and keep score visible
             drawScene(gameScene,bgMatrix,sceneMatrix);
+
+            delete(findall(gameScene.my_figure,'Tag','GameText'));
+            ax = ancestor(gameScene.my_image,'axes');
+            hold(ax,'on');
+
+            text(ax,35,370,['Score: ' num2str(score)], ...
+                'FontSize',14, ...
+                'FontWeight','bold', ...
+                'Color','white', ...
+                'Tag','GameText');
+
+            hold(ax,'off');
 
         end
     end
 
-    
     % Next question / quit screen
     endMatrix = ones(SCENE_HEIGHT,SCENE_WIDTH);
     endBG = ones(SCENE_HEIGHT,SCENE_WIDTH);
-
-   
 
     endMatrix = dispSentence(alphabetDict, ...
         endMatrix,'question complete',MARGIN,[2,2]);
@@ -487,11 +480,10 @@ while gameState == "inProgress"
     text(ax,35,115,['Score: ' num2str(score)], ...
         'FontSize',16, ...
         'FontWeight','bold', ...
-       'Color','white', ...
+        'Color','white', ...
         'Tag','GameText');
 
     hold(ax,'off');
-
 
     waiting = true;
 
@@ -529,4 +521,18 @@ ax = ancestor(gameScene.my_image,'axes');
 hold(ax,'on');
 
 % Display the player's final total score on the game screen
-fprintf('Final score: %d\n',score);
+text(ax,35,160,['Final Score: ' num2str(score) ' pts'], ...
+    'FontSize',18, ...
+    'FontWeight','bold', ...
+    'Color','white', ...
+    'Tag','GameText');
+
+% Display the ratio of correct answers out of total blanks attempted
+text(ax,35,210,['Correct Answers: ' num2str(totalCorrectAnswers) '/' num2str(totalPossibleAnswers)], ...
+    'FontSize',15, ...
+    'FontWeight','bold', ...
+    'Color','white', ...
+    'Tag','GameText');
+
+% Release the axes hold
+hold(ax,'off');
