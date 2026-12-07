@@ -78,11 +78,14 @@ while gameState == "selectingDifficulty"
     end
 end
 
+
 % Game statistics
 score = 0;
 questionsPlayed = 0;
 totalCorrectAnswers = 0;
 totalPossibleAnswers = 0;
+MAX_QUESTIONS = 10;
+
 
 gameState = "inProgress";
 
@@ -454,51 +457,61 @@ while gameState == "inProgress"
         end
     end
 
-    % Next question / quit screen
-    endMatrix = ones(SCENE_HEIGHT,SCENE_WIDTH);
-    endBG = ones(SCENE_HEIGHT,SCENE_WIDTH);
+    % Check if the player has finished all 10 questions
+    if questionsPlayed >= MAX_QUESTIONS
+        gameState = "finished";
+    else
+        % Next question / quit screen (shown for questions 1 through 9)
+        endMatrix = ones(SCENE_HEIGHT,SCENE_WIDTH);
+        endBG = ones(SCENE_HEIGHT,SCENE_WIDTH);
 
-    endMatrix = dispSentence(alphabetDict, ...
-        endMatrix,'question complete',MARGIN,[2,2]);
+        endMatrix = dispSentence(alphabetDict, ...
+            endMatrix,'question complete',MARGIN,[2,2]);
 
-    endMatrix = dispSentence(alphabetDict, ...
-        endMatrix,'next question',MARGIN,[6,2]);
+        endMatrix = dispSentence(alphabetDict, ...
+            endMatrix,'next question',MARGIN,[6,2]);
 
-    endMatrix = dispSentence(alphabetDict, ...
-        endMatrix,'quit game',MARGIN,[9,2]);
+        endMatrix = dispSentence(alphabetDict, ...
+            endMatrix,'quit game',MARGIN,[9,2]);
 
-    endBG(6,2:14) = BUTTON_BG;
-    endBG(9,2:10) = BUTTON_BG;
+        endBG(6,2:14) = BUTTON_BG;
+        endBG(9,2:10) = BUTTON_BG;
 
-    drawScene(gameScene,endBG,endMatrix);
+        drawScene(gameScene,endBG,endMatrix);
 
-    delete(findall(gameScene.my_figure,'Tag','GameText'));
+        delete(findall(gameScene.my_figure,'Tag','GameText'));
 
-    ax = ancestor(gameScene.my_image,'axes');
-    hold(ax,'on');
+        ax = ancestor(gameScene.my_image,'axes');
+        hold(ax,'on');
 
-    text(ax,35,115,['Score: ' num2str(score)], ...
-        'FontSize',16, ...
-        'FontWeight','bold', ...
-        'Color','white', ...
-        'Tag','GameText');
+        text(ax,35,115,['Score: ' num2str(score)], ...
+            'FontSize',16, ...
+            'FontWeight','bold', ...
+            'Color','white', ...
+            'Tag','GameText');
 
-    hold(ax,'off');
+        text(ax,35,150,['Questions completed: ' num2str(questionsPlayed) '/' num2str(MAX_QUESTIONS)], ...
+            'FontSize',13, ...
+            'Color',[0.85 0.90 1], ...
+            'Tag','GameText');
 
-    waiting = true;
+        hold(ax,'off');
 
-    while waiting
+        waiting = true;
 
-        [r,c,button] = getMouseInput(gameScene);
+        while waiting
 
-        if button == 1
+            [r,c,button] = getMouseInput(gameScene);
 
-            if r == 6 && c >= 2 && c <= 14
-                waiting = false;
+            if button == 1
 
-            elseif r == 9 && c >= 2 && c <= 10
-                gameState = "finished";
-                waiting = false;
+                if r == 6 && c >= 2 && c <= 14
+                    waiting = false;
+
+                elseif r == 9 && c >= 2 && c <= 10
+                    gameState = "finished";
+                    waiting = false;
+                end
             end
         end
     end
