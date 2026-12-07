@@ -50,6 +50,7 @@ selectedDifficulty = "easy";
 sceneMatrix = dispSentence(alphabetDict,sceneMatrix,'punctuation practice',MARGIN);
 sceneMatrix = dispSentence(alphabetDict,sceneMatrix,'select a difficulty',MARGIN,[3+MARGIN,1+MARGIN]);
 
+% Create difficulty buttons
 for i = 1:length(difficulties)
     difficulty = difficulties(i);
     wordStart = [4 + i*2,2];
@@ -81,7 +82,6 @@ while gameState == "selectingDifficulty"
                 gameState = "inProgress";
                 break;
             end
-
         end
     end
 end
@@ -144,7 +144,6 @@ while gameState == "inProgress"
         submitStart(2):submitStart(2)+length(submit)-1) ...
         = BUTTON_BG;
 
-
     drawScene(gameScene,bgMatrix,sceneMatrix);
 
     % Remove any text from the previous screen
@@ -157,7 +156,7 @@ while gameState == "inProgress"
     text(ax,35,370,['Score: ' num2str(score)], ...
         'FontSize',14, ...
         'FontWeight','bold', ...
-        'Color','white', ...
+        'Color','black', ...
         'Tag','GameText');
 
     hold(ax,'off');
@@ -223,40 +222,28 @@ while gameState == "inProgress"
 
 
             if correct
-
-
-
                 fprintf('\nCongratulations!\n');
                 fprintf('You answered every blank correctly.\n');
-
             else
-
                 fprintf('\nYour answer is incorrect.\n');
                 fprintf('Here are the corrections:\n\n');
 
                 for i = 1:numberOfBlanks
-
                     expected = string(correctAnswers{i});
                     actual = playerAnswers(i);
 
                     if actual == expected
-
                         fprintf('Blank %d: Correct (%s)\n', ...
                             i,actual);
-
                     else
-
                         fprintf('Blank %d: Incorrect\n',i);
                         fprintf('Your answer: %s\n',actual);
                         fprintf('Correct answer: %s\n',expected);
                         fprintf('Explanation: %s\n\n', ...
                             explanations{i});
-
                     end
                 end
-
             end
-
 
             % Show feedback in the game
             feedbackMatrix = ones(SCENE_HEIGHT,SCENE_WIDTH);
@@ -314,26 +301,30 @@ while gameState == "inProgress"
 
                % Highlight the "click to continue" button
                explanationBG = ones(SCENE_HEIGHT,SCENE_WIDTH);
-               explanationBG(14,2:18) = BUTTON_BG;
+                    explanations{i},MARGIN,[4,2]);
 
-               drawScene(gameScene, ...
-                   explanationBG, ...
-                   explanationMatrix);
+                explanationMatrix = dispSentence( ...
+                    alphabetDict,explanationMatrix, ...
+                    'click to continue',MARGIN,[14,2]);
 
-               % Remove text from the previous screen
-               delete(findall(gameScene.my_figure,'Tag','GameText'));
+                drawScene(gameScene, ...
+                    ones(SCENE_HEIGHT,SCENE_WIDTH), ...
+                    explanationMatrix);
 
-               ax = ancestor(gameScene.my_image,'axes');
-               hold(ax,'on');
+                % Remove text from the previous screen
+                delete(findall(gameScene.my_figure,'Tag','GameText'));
 
-               % Determine whether the player's answer was correct
-               if playerAnswers(i) == string(correctAnswers{i})
-                   resultMessage = 'Correct!';
-                   resultColor = [0.2 0.9 0.3];
-               else
-                   resultMessage = 'Incorrect!';
-                   resultColor = [1 0.3 0.3];
-               end
+                ax = ancestor(gameScene.my_image,'axes');
+                hold(ax,'on');
+
+                % Determine whether the player's answer was correct
+                if playerAnswers(i) == string(correctAnswers{i})
+                    resultMessage = 'Correct!';
+                    resultColor = [0 0.5 0];
+                else
+                    resultMessage = 'Incorrect!';
+                    resultColor = [0.8 0 0];
+                end
 
                % Display feedback
                text(ax,35,280,resultMessage, ...
@@ -538,18 +529,4 @@ ax = ancestor(gameScene.my_image,'axes');
 hold(ax,'on');
 
 % Display the player's final total score on the game screen
-text(ax,35,160,['Final Score: ' num2str(score) ' pts'], ...
-    'FontSize',18, ...
-    'FontWeight','bold', ...
-    'Color','white', ...
-    'Tag','GameText');
-
-% Display the ratio of correct answers out of total blanks attempted
-text(ax,35,210,['Correct Answers: ' num2str(totalCorrectAnswers) '/' num2str(totalPossibleAnswers)], ...
-    'FontSize',15, ...
-    'FontWeight','bold', ...
-    'Color','white', ...
-    'Tag','GameText');
-
-% Release the axes hold
-hold(ax,'off');
+fprintf('Final score: %d\n',score);
